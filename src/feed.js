@@ -85,6 +85,26 @@
     function children(node, name) { return Array.from(node.children).filter(function(c){return c.localName.toLowerCase()===name;}); }
     function text(node,name) { var c=children(node,name)[0];return c?c.textContent.trim():""; }
     function plain(value) { return value.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim(); }
+    // The official Texas daily filing feeds identify the filing date at the
+    // channel level, not on every bill. Use only that explicit date from the
+    // exact official feed and matching channel; never infer it from fetch time
+    // or repair an ambiguous per-item timestamp.
+    var texasChamber = {
+      "https://capitol.texas.gov/MyTLO/RSS/RSS.aspx?Type=todaysfiledhouse": "House",
+      "https://capitol.texas.gov/MyTLO/RSS/RSS.aspx?Type=todaysfiledsenate": "Senate"
+    }[opts.url], channelDate = null;
+    if (type === "rss" && (texasChamber === "House" || texasChamber === "Senate")) {
+      var channels=children(doc.documentElement,"channel"), channel=channels.length===1?channels[0]:null;
+      if(channel && text(channel,"title")==="Texas Legislature - Today's Filed Bills in the "+texasChamber){
+        var description=text(channel,"description");
+        var filed=description.match(/^Bills filed on (\d{1,2})\/(\d{1,2})\/(\d{4})\./);
+        if(filed && (description.match(/\bBills filed on\b/gi)||[]).length===1){
+          var month=Number(filed[1]),day=Number(filed[2]),year=Number(filed[3]);
+          var candidate=new Date(Date.UTC(year,month-1,day));
+          if(candidate.getUTCFullYear()===year && candidate.getUTCMonth()===month-1 && candidate.getUTCDate()===day){channelDate=candidate;}
+        }
+      }
+    }
     var nodes=Array.from(doc.getElementsByTagNameNS("*",type==="feed"?"entry":"item")), entries=[], skipped=0, emptyNotices=0;
     nodes.forEach(function(node){
       var title=plain(text(node,"title")), links=children(node,"link"), rawLink="";
@@ -95,7 +115,7 @@
       var dateText=text(node,"pubdate")||text(node,"published")||text(node,"updated")||text(node,"date");
       // A date-only value is unambiguous. Times must include their zone.
       var dated=/^\d{4}-\d{2}-\d{2}$/.test(dateText)||/(?:Z|[+-]\d{2}:?\d{2}|GMT|UTC|[ECMP][SD]T)$/i.test(dateText);
-      var date=dated?new Date(dateText):new Date(NaN);
+      var date=dated?new Date(dateText):(!dateText&&channelDate?new Date(channelDate.getTime()):new Date(NaN));
       if(!match||isNaN(date.getTime())){skipped++;return;}
       entries.push({bill:match[1].toUpperCase()+match[2]+match[3].toUpperCase(),description:plain(text(node,"description")||text(node,"summary")||text(node,"content")||title),link:link,pubDate:date,documentType:match[1].toUpperCase(),feedSource:opts.url||""});
     });
