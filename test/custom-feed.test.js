@@ -40,10 +40,13 @@ for(const row of catalog){
 a.setCatalog(catalog);el('stateName').innerHTML='<option>Kansas</option><option>Texas</option>';el('stateName').value='Kansas';el('identifiers').value='HB, SB';await a.renderOfficialFeeds();assert.equal(el('officialFeedChoice').options.length,3);el('officialFeedChoice').value='kansas-bills';a.chooseOfficialFeed();assert.equal(el('customFeedUrl').value,catalog.find(r=>r.id==='kansas-bills').url);assert.match(el('officialFeedCoverage').textContent,/200 entries/);assert.equal(JSON.parse(stored['lrr.settings']).customFeedUrl,el('customFeedUrl').value);
 // Both Texas mirrors can retain older XML when an upstream fetch fails.
 for(const row of catalog.filter(row=>row.state==='Texas')){
- let reads=0;
+ let reads=0,available=true;
  el('customFeedUrl').value=row.url;el('identifiers').value=require('../src/presets').presetFor('Texas').identifiers.join(', ');
- context.fetch=async(url)=>{if(url.includes('official-feed-status'))return {ok:true,json:async()=>({[row.id]:{ok:false,fetchedAt:new Date().toISOString()}})};reads++;throw Error('Failed mirror XML must not be fetched');};
- await assert.rejects(a.loadCustomFeed(),/unavailable or stale/);assert.equal(reads,0,'failed Texas mirror must not use retained XML: '+row.id);
+ const chamber=row.id==='texas-house'?'House':'Senate',bill=chamber==='House'?'HB1606':'SB618';
+ context.fetch=async(url,opts)=>{assert.equal(opts.credentials,'omit');assert.equal(opts.referrerPolicy,'no-referrer');if(url.includes('official-feed-status'))return {ok:true,json:async()=>({[row.id]:{ok:available,fetchedAt:new Date().toISOString()}})};assert.ok(available,'Failed mirror XML must not be fetched');assert.ok(url.includes(row.file+'?ts='));reads++;return {ok:true,text:async()=>texasXml(chamber,'12/22/2026')};};
+ const entries=await a.loadCustomFeed();assert.equal(entries.length,1);assert.equal(entries[0].bill,bill);assert.equal(entries[0].pubDate.toISOString(),'2026-12-22T00:00:00.000Z');assert.equal(entries.feedSkipped,0);assert.match(el('customFeedInfo').textContent,/Mirror fetched/);
+ available=false;
+ await assert.rejects(a.loadCustomFeed(),/unavailable or stale/);assert.equal(reads,1,'failed Texas mirror must not use retained XML: '+row.id);assert.match(el('customFeedInfo').textContent,/unavailable or stale/);
 }
 el('customFeedUrl').value=catalog.find(row=>row.id==='kansas-bills').url;el('identifiers').value='HB, SB';
 let mirrorOk=true,mirrorDate=new Date().toISOString(),mirrorReads=0;
