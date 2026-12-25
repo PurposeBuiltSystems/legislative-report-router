@@ -1,26 +1,26 @@
 {
   "wisconsin-introduced": {
     "ok": false,
-    "checkedAt": "2026-12-25T03:16:58.642855+00:00",
+    "checkedAt": "2026-12-25T18:18:42.415489+00:00",
     "fetchedAt": "2026-12-24T18:17:36.268840+00:00",
     "error": "<urlopen error timed out>"
   },
   "kansas-bills": {
     "ok": true,
-    "checkedAt": "2026-12-25T03:17:23.737681+00:00",
-    "fetchedAt": "2026-12-25T03:17:23.737681+00:00",
+    "checkedAt": "2026-12-25T18:19:11.409667+00:00",
+    "fetchedAt": "2026-12-25T18:19:11.409667+00:00",
     "items": 200
   },
   "texas-house": {
-    "ok": false,
-    "checkedAt": "2026-12-25T03:17:23.936247+00:00",
-    "fetchedAt": "2026-12-24T23:10:15.398665+00:00",
-    "error": "<urlopen error [Errno 111] Connection refused>"
+    "ok": true,
+    "checkedAt": "2026-12-25T18:19:11.516191+00:00",
+    "fetchedAt": "2026-12-25T18:19:11.516191+00:00",
+    "items": 1
   },
   "texas-senate": {
-    "ok": false,
-    "checkedAt": "2026-12-25T03:17:24.132537+00:00",
-    "fetchedAt": "2026-12-24T23:10:17.424342+00:00",
-    "error": "<urlopen error [Errno 111] Connection refused>"
+    "ok": true,
+    "checkedAt": "2026-12-25T18:19:12.099749+00:00",
+    "fetchedAt": "2026-12-25T18:19:12.099749+00:00",
+    "items": 1
   }
 }
